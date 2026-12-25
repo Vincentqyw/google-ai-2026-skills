@@ -94,6 +94,20 @@ catalog = ROOT / "sources" / "google-2026-70-tips-catalog.md"
 if not catalog.is_file():
     errors.append("Missing sources/google-2026-70-tips-catalog.md")
 
+for doc_rel in ("README.md", "docs/README_CN.md"):
+    doc_path = ROOT / doc_rel
+    if not doc_path.is_file():
+        errors.append(f"Missing {doc_rel}")
+        continue
+    doc_text = doc_path.read_text(encoding="utf-8")
+    refs = re.findall(r"\[[^\]]+\]\(([^)]+)\)", doc_text)
+    refs += re.findall(r'(?:src|href)="([^"]+)"', doc_text)
+    for ref in refs:
+        if ref.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        if not (doc_path.parent / ref).resolve().is_file():
+            errors.append(f"{doc_rel}: broken relative link '{ref}'")
+
 if warnings:
     print("\nWARNINGS:")
     for w in warnings:
